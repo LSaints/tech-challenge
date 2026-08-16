@@ -19,34 +19,27 @@ public class BeneficiariosController : ControllerBase
     }
 
     [HttpPost]
-    public async Task<IActionResult> Criar([FromBody] Beneficiario beneficiario)
+    public async Task<IActionResult> Criar([FromBody] CriarBeneficiarioRequest request)
     {
-        if (beneficiario.Cpf.Length == 11)
-        {
-            // Mesmo modelo do PlanoServico: a garantia de unicidade é o índice único da
-            // tabela, e esta consulta prévia existe só para recusar o pedido antes de ele
-            // chegar no banco.
-            
-            var planoExiste =  await _db.Planos.AnyAsync(p => p.Id == beneficiario.PlanoId);
-            if (!planoExiste)
-            {
-                return UnprocessableEntity();
-            }
-            
-            var existe = _db.Beneficiarios.Any(b => b.Cpf == beneficiario.Cpf);
-            
-            if (!existe)
-            {
-                _db.Beneficiarios.Add(beneficiario);
-                await _db.SaveChangesAsync();
-                return CreatedAtAction(nameof(Obter), new { id = beneficiario.Id }, beneficiario);
-                // utilizei CreatedAtAction pois ele gera o location automaticamente a partir de uma action existente
-            }
+        var beneficiario = new Beneficiario(
+            request.NomeCompleto, request.Cpf, request.DataNascimento,
+            request.PlanoId, request.Status);
 
-            return Conflict("CPF ja cadastrado");
+        var planoExiste = await _db.Planos.AnyAsync(p => p.Id == beneficiario.PlanoId);
+        if (!planoExiste)
+        {
+            return UnprocessableEntity();
         }
 
-        return BadRequest("CPF invalido");
+        var existe = await _db.Beneficiarios.AnyAsync(b => b.Cpf == beneficiario.Cpf);
+        if (existe)
+        {
+            return Conflict("CPF já cadastrado");
+        }
+
+        _db.Beneficiarios.Add(beneficiario);
+        await _db.SaveChangesAsync();
+        return CreatedAtAction(nameof(Obter), new { id = beneficiario.Id }, beneficiario);
     }
 
     [HttpGet("{id:guid}")]
