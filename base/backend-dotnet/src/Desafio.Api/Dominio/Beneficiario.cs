@@ -8,6 +8,22 @@ public enum StatusBeneficiario
 
 public class Beneficiario
 {
+    private Beneficiario()
+    {
+    }
+
+    public Beneficiario(string? nomeCompleto, string? cpf, DateOnly? dataNascimento, Guid? planoId, StatusBeneficiario? status)
+        : this(Guid.NewGuid(), nomeCompleto, cpf, dataNascimento, planoId, status)
+    {
+    }
+
+    public Beneficiario(Guid id, string? nomeCompleto, string? cpf, DateOnly? dataNascimento, Guid? planoId, StatusBeneficiario? status)
+    {
+        Id = id;
+        DataCadastro = DateTime.UtcNow;
+        DefinirDadosComCpf(nomeCompleto, cpf, dataNascimento, planoId, status);
+    }
+
     public Guid Id { get; set; }
 
     public string NomeCompleto { get; set; } = null!;
@@ -23,6 +39,34 @@ public class Beneficiario
     public Plano? Plano { get; set; }
 
     public DateTime DataCadastro { get; set; }
+
+    public void DefinirDadosComCpf(string? nomeCompleto, string? cpf, DateOnly? dataNascimento, Guid? planoId, StatusBeneficiario? status)
+    {
+        cpf = cpf?.Trim() ?? string.Empty;
+
+        var detalhes = new List<DetalheErro>();
+
+        if (cpf.Length == 0)
+        {
+            detalhes.Add(new DetalheErro("cpf", "obrigatorio"));
+        }
+        else if (!CpfEhValido(cpf))
+        {
+            detalhes.Add(new DetalheErro("cpf", "invalido"));
+        }
+        else if (!DigitosCpfVerificadoresEhValido(cpf))
+        {
+            detalhes.Add(new DetalheErro("cpf", "digitos_nao_conferem"));
+        }
+
+        if (detalhes.Count > 0)
+        {
+            throw new ValidacaoException("Dados do beneficiário inválidos", detalhes);
+        }
+
+        Cpf = cpf;
+        DefinirDados(nomeCompleto, dataNascimento, planoId, status);
+    }
 
     public void DefinirDados(string? nomeCompleto, DateOnly? dataNascimento, Guid? planoId, StatusBeneficiario? status)
     {
