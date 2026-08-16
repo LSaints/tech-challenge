@@ -24,7 +24,7 @@ public class Beneficiario
 
     public DateTime DataCadastro { get; set; }
 
-    public void DefinirDados(string? nomeCompleto, DateOnly? dataNascimento, Guid? planoId)
+    public void DefinirDados(string? nomeCompleto, DateOnly? dataNascimento, Guid? planoId, StatusBeneficiario? status)
     {
         nomeCompleto = nomeCompleto?.Trim() ?? string.Empty;
 
@@ -49,6 +49,11 @@ public class Beneficiario
             detalhes.Add(new DetalheErro("plano_id", "obrigatorio"));
         }
 
+        if (!status.HasValue)
+        {
+            detalhes.Add(new DetalheErro("status", "obrigatorio"));
+        }
+
         if (detalhes.Count > 0)
         {
             throw new ValidacaoException("Dados do beneficiário inválidos", detalhes);
@@ -57,6 +62,7 @@ public class Beneficiario
         NomeCompleto = nomeCompleto;
         DataNascimento = dataNascimento!.Value;
         PlanoId = planoId!.Value;
+        Status = status!.Value;
     }
 
     private bool CpfEhValido(string? cpf)
