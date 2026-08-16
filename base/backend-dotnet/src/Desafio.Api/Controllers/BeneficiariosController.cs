@@ -1,60 +1,40 @@
 using Desafio.Api.Api.Contratos;
+using Desafio.Api.Aplicacao;
 using Desafio.Api.Dominio;
-using Desafio.Api.Infraestrutura;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 
 namespace Desafio.Api.Controllers;
 
 [ApiController]
 [Route("beneficiarios")]
 [Produces("application/json")]
-public class BeneficiariosController : ControllerBase
+public class BeneficiariosController(BeneficiarioServico servico) : ControllerBase
 {
-    private readonly AppDbContext _db;
-
-    public BeneficiariosController(AppDbContext db)
-    {
-        _db = db;
-    }
-
     [HttpPost]
-    public async Task<IActionResult> Criar([FromBody] CriarBeneficiarioRequest request)
+    [ProducesResponseType<BeneficiarioResponse>(StatusCodes.Status201Created)]
+    [ProducesResponseType<ErroResponse>(StatusCodes.Status409Conflict)]
+    [ProducesResponseType<ErroResponse>(StatusCodes.Status422UnprocessableEntity)]
+    public async Task<IActionResult> Criar([FromBody] CriarBeneficiarioRequest request, CancellationToken cancellationToken)
     {
-        var beneficiario = new Beneficiario(
+        var dados = new BeneficiarioRequestDados(
             request.NomeCompleto, request.Cpf, request.DataNascimento,
             request.PlanoId, request.Status);
 
-        var planoExiste = await _db.Planos.AnyAsync(p => p.Id == beneficiario.PlanoId);
-        if (!planoExiste)
-        {
-            return UnprocessableEntity();
-        }
+        var beneficiario = await servico.CriarAsync(dados, cancellationToken);
 
-        var existe = await _db.Beneficiarios.AnyAsync(b => b.Cpf == beneficiario.Cpf);
-        if (existe)
-        {
-            return Conflict("CPF já cadastrado");
-        }
-
-        _db.Beneficiarios.Add(beneficiario);
-        await _db.SaveChangesAsync();
         return CreatedAtAction(nameof(Obter), new { id = beneficiario.Id }, beneficiario);
     }
 
     [HttpGet("{id:guid}")]
+    [ProducesResponseType<BeneficiarioResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ErroResponse>(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Obter(Guid id, CancellationToken cancellationToken)
     {
-        var beneficiario = await _db.Beneficiarios
-            .FirstOrDefaultAsync(b => b.Id == id && b.Status == StatusBeneficiario.ATIVO, cancellationToken);
-        if (beneficiario is null) 
-        {
-            return NotFound();
-        }
+        var beneficiario = await servico.ObterAsync(id, cancellationToken);
+
         return Ok(beneficiario);
     }
 
-    
     [HttpGet]
     public async Task<IActionResult> Listar(
         [FromQuery(Name = "plano_id")] Guid? planoId,
@@ -63,38 +43,18 @@ public class BeneficiariosController : ControllerBase
         [FromQuery(Name = "tamanho")] int tamanho = 20,
         CancellationToken cancellationToken = default)
     {
-        var query = _db.Beneficiarios.AsQueryable();
+        StatusBeneficiario? statusBeneficiario = null;
+
         if (!string.IsNullOrEmpty(status))
         {
-            var statusParseado = Enum.TryParse<StatusBeneficiario>(status, out var statusBeneficiario);
-            if (!statusParseado)
+            if (!Enum.TryParse<StatusBeneficiario>(status, out var parsed))
             {
                 return BadRequest();
             }
-            
-            query = query.Where(b => b.Status == statusBeneficiario);
+            statusBeneficiario = parsed;
         }
 
-        if (planoId.HasValue)
-        {
-            query = query.Where(b => b.PlanoId == planoId);
-        }
-        
-        
-        var lista = await query
-            .Skip((pagina - 1) * tamanho)
-            .Take(tamanho)
-            .ToListAsync(cancellationToken);
-
-        var total = await query.CountAsync();
-        
-        // O plano é resolvido aqui, e não na consulta principal, porque o FindAsync usa o
-        // cache do contexto: a listagem continua fazendo uma única ida ao banco, qualquer
-        // que seja o tamanho da página.
-        foreach (var b in lista)
-        {
-            b.Plano = await _db.Planos.FindAsync(b.PlanoId, cancellationToken);
-        }
+        var (lista, total) = await servico.ListarAsync(planoId, statusBeneficiario, pagina, tamanho, cancellationToken);
 
         return Ok(new
         {
@@ -106,42 +66,30 @@ public class BeneficiariosController : ControllerBase
     }
 
     [HttpPut("{id:guid}")]
+    [ProducesResponseType<BeneficiarioResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ErroResponse>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ErroResponse>(StatusCodes.Status422UnprocessableEntity)]
     public async Task<IActionResult> Atualizar(
         Guid id,
         [FromBody] BeneficiarioRequest request,
         CancellationToken cancellationToken)
     {
-        var beneficiario = await _db.Beneficiarios
-            .FirstOrDefaultAsync(
-                b => b.Id == id,
-                cancellationToken);
+        var dados = new BeneficiarioRequestDados(
+            request.NomeCompleto, null, request.DataNascimento,
+            request.PlanoId, request.Status);
 
-        if (beneficiario is null)
-            return NotFound();
-        
-        var planoExistente = await _db.Planos.AnyAsync(p => p.Id == request.PlanoId, cancellationToken);
-        if (!planoExistente)
-            return UnprocessableEntity();
+        var beneficiario = await servico.AtualizarAsync(id, dados, cancellationToken);
 
-        beneficiario.DefinirDados(request.NomeCompleto, request.DataNascimento, request.PlanoId, request.Status);
-
-        await _db.SaveChangesAsync(cancellationToken);
         return Ok(BeneficiarioResponse.De(beneficiario));
     }
-    
+
     [HttpDelete("{id:guid}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ErroResponse>(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Deletar(Guid id, CancellationToken cancellationToken)
     {
-        var beneficiarioExistente = await _db.Beneficiarios
-            .FirstOrDefaultAsync(b => b.Id == id && b.Status == StatusBeneficiario.ATIVO, cancellationToken);
-        if (beneficiarioExistente is null)
-        {
-            return NotFound();
-        }
+        await servico.ExcluirAsync(id, cancellationToken);
 
-        beneficiarioExistente.Status = StatusBeneficiario.INATIVO;
-        _db.Beneficiarios.Update(beneficiarioExistente);
-        await _db.SaveChangesAsync(cancellationToken);
         return NoContent();
     }
 }
