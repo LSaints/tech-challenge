@@ -18,6 +18,35 @@ public class BeneficiariosTests(ApiFixture fixture) : IAsyncLifetime
         PlanoId = planoId ?? Planos.Bronze
     };
 
+    // ------------------------------------------------------------------ validação de cpf
+
+    [Theory]
+    [InlineData("5299822472")]      // 10 dígitos
+    [InlineData("529982247255")]    // 12 dígitos
+    [InlineData("")]               // vazio
+    public async Task Criar_com_cpf_de_tamanho_invalido_deve_devolver_400(string cpf)
+    {
+        var resposta = await Client.PostAsync("/beneficiarios", Http.Json(CorpoDeCriacao(cpf)));
+
+        Assert.Equal(HttpStatusCode.BadRequest, resposta.StatusCode);
+    }
+
+    [Fact]
+    public async Task Criar_com_cpf_todos_diguais_deve_devolver_400()
+    {
+        var resposta = await Client.PostAsync("/beneficiarios", Http.Json(CorpoDeCriacao("11111111111")));
+
+        Assert.Equal(HttpStatusCode.BadRequest, resposta.StatusCode);
+    }
+
+    [Fact]
+    public async Task Criar_com_cpf_digitos_verificadores_invalidos_deve_devolver_400()
+    {
+        var resposta = await Client.PostAsync("/beneficiarios", Http.Json(CorpoDeCriacao("52998224720")));
+
+        Assert.Equal(HttpStatusCode.BadRequest, resposta.StatusCode);
+    }
+
     // ------------------------------------------------------------------ criação
 
     [Fact]
