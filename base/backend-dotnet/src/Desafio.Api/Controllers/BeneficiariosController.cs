@@ -130,10 +130,7 @@ public class BeneficiariosController : ControllerBase
         if (!planoExistente)
             return UnprocessableEntity();
 
-        beneficiario.NomeCompleto = request.NomeCompleto;
-        beneficiario.DataNascimento = (DateOnly)request.DataNascimento!;
-        beneficiario.PlanoId = request.PlanoId;
-        beneficiario.Status = request.Status;
+        beneficiario.DefinirDados(request.NomeCompleto, request.DataNascimento, request.PlanoId, request.Status);
 
         await _db.SaveChangesAsync(cancellationToken);
         return Ok(BeneficiarioResponse.De(beneficiario));
