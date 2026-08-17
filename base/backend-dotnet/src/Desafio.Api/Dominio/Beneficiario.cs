@@ -40,7 +40,8 @@ public class Beneficiario
 
     public DateTime DataCadastro { get; set; }
 
-    public void DefinirDadosComCpf(string? nomeCompleto, string? cpf, DateOnly? dataNascimento, Guid? planoId, StatusBeneficiario? status)
+    public void DefinirDadosComCpf(string? nomeCompleto, string? cpf, DateOnly? dataNascimento,
+        Guid? planoId, StatusBeneficiario? status)
     {
         cpf = cpf?.Trim() ?? string.Empty;
 
