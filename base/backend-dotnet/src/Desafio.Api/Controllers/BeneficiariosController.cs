@@ -56,13 +56,13 @@ public class BeneficiariosController(BeneficiarioServico servico) : ControllerBa
 
         var (lista, total) = await servico.ListarAsync(planoId, statusBeneficiario, pagina, tamanho, cancellationToken);
 
-        return Ok(new
-        {
-            total,
+        var resposta = new PaginacaoResponse<BeneficiarioResponse>(
+            lista.Select(BeneficiarioResponse.De).ToList(),
             pagina,
             tamanho,
-            dados = lista
-        });
+            total);
+
+        return Ok(resposta);
     }
 
     [HttpPut("{id:guid}")]
