@@ -3,7 +3,7 @@ using Desafio.Api.Dominio;
 namespace Desafio.Api.Api.Contratos;
 
 public sealed record CriarBeneficiarioRequest(string? NomeCompleto, string? Cpf, 
-    DateOnly? DataNascimento, Guid PlanoId, StatusBeneficiario Status);
+    DateOnly? DataNascimento, Guid PlanoId);
 
 public sealed record BeneficiarioRequest(string? NomeCompleto, DateOnly? DataNascimento, 
     Guid PlanoId, StatusBeneficiario Status);
