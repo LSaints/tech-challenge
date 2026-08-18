@@ -40,7 +40,7 @@ public class BeneficiariosController(BeneficiarioServico servico) : ControllerBa
         [FromQuery(Name = "plano_id")] Guid? planoId,
         [FromQuery(Name = "status")] string? status = null,
         [FromQuery(Name = "pagina")] int pagina = 1,
-        [FromQuery(Name = "tamanho")] int tamanho = 20,
+        [FromQuery(Name = "tamanho")] int tamanho = 10,
         CancellationToken cancellationToken = default)
     {
         StatusBeneficiario? statusBeneficiario = null;
