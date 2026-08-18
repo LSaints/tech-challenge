@@ -35,6 +35,9 @@ namespace Desafio.Api.Infraestrutura.Migrations
                     b.Property<DateTime>("DataCadastro")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<DateTime?>("DataExclusao")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<DateOnly>("DataNascimento")
                         .HasColumnType("date");
 
