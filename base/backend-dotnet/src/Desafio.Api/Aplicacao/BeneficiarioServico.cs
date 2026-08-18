@@ -1,11 +1,14 @@
 using Desafio.Api.Dominio;
 using Desafio.Api.Infraestrutura;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace Desafio.Api.Aplicacao;
 
 public class BeneficiarioServico(AppDbContext db)
 {
+    private const string CodigoViolacaoDeUnicidade = "23505";
+    
     public async Task<(IReadOnlyList<Beneficiario> Lista, int Total)> ListarAsync(
         Guid? planoId,
         StatusBeneficiario? status,
@@ -63,7 +66,7 @@ public class BeneficiarioServico(AppDbContext db)
         }
 
         db.Beneficiarios.Add(beneficiario);
-        await db.SaveChangesAsync(cancellationToken);
+        await SalvarAsync(cancellationToken);
 
         return beneficiario;
     }
@@ -81,7 +84,7 @@ public class BeneficiarioServico(AppDbContext db)
         }
 
         beneficiario.DefinirDados(dados.NomeCompleto, dados.DataNascimento, dados.PlanoId, dados.Status);
-        await db.SaveChangesAsync(cancellationToken);
+        await SalvarAsync(cancellationToken);
 
         return beneficiario;
     }
@@ -93,8 +96,24 @@ public class BeneficiarioServico(AppDbContext db)
             ?? throw new NaoEncontradoException("Beneficiário não encontrado");
 
         beneficiario.Status = StatusBeneficiario.INATIVO;
-        await db.SaveChangesAsync(cancellationToken);
+        await SalvarAsync(cancellationToken);
     }
+    
+    private async Task SalvarAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException excecao) when (EhViolacaoDeUnicidade(excecao))
+        {
+            throw new ConflitoException("Já existe plano cadastrado com esse valor");
+        }
+    }
+    
+    private static bool EhViolacaoDeUnicidade(DbUpdateException excecao) =>
+        excecao.InnerException is PostgresException postgres &&
+        postgres.SqlState == CodigoViolacaoDeUnicidade;
 }
 
 public sealed record BeneficiarioRequestDados(
