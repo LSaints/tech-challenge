@@ -26,6 +26,7 @@ public class BeneficiarioServico(AppDbContext db)
         }
 
         var lista = await query
+            .OrderByDescending(b => b.DataCadastro)
             .Skip((pagina - 1) * tamanho)
             .Take(tamanho)
             .ToListAsync(cancellationToken);
