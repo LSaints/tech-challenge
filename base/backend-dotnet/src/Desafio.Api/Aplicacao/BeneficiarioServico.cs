@@ -54,7 +54,7 @@ public class BeneficiarioServico(AppDbContext db)
     public async Task<Beneficiario> ObterAsync(Guid id, CancellationToken cancellationToken)
     {
         return await db.Beneficiarios
-            .FirstOrDefaultAsync(b => b.Id == id && b.Status == StatusBeneficiario.ATIVO, cancellationToken)
+            .FirstOrDefaultAsync(b => b.Id == id, cancellationToken)
             ?? throw new NaoEncontradoException("Beneficiário não encontrado");
     }
 
@@ -88,6 +88,11 @@ public class BeneficiarioServico(AppDbContext db)
             .FirstOrDefaultAsync(b => b.Id == id, cancellationToken)
             ?? throw new NaoEncontradoException("Beneficiário não encontrado");
 
+        if (beneficiario.Status != StatusBeneficiario.ATIVO)
+        {
+            throw new ConflitoException("Não é possivel atualizar beneficiario inativo");
+        }
+        
         var planoExistente = await db.Planos.AnyAsync(p => p.Id == dados.PlanoId, cancellationToken);
         if (!planoExistente)
         {
@@ -118,7 +123,7 @@ public class BeneficiarioServico(AppDbContext db)
         }
         catch (DbUpdateException excecao) when (EhViolacaoDeUnicidade(excecao))
         {
-            throw new ConflitoException("Já existe plano cadastrado com esse valor");
+            throw new ConflitoException("Já existe beneficiario cadastrado com esse CPF");
         }
     }
     
