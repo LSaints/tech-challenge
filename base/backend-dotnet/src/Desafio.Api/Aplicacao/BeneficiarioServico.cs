@@ -16,6 +16,17 @@ public class BeneficiarioServico(AppDbContext db)
         int tamanho,
         CancellationToken cancellationToken)
     {
+        
+        if (pagina < 1)
+        {
+            throw new ValidacaoException("Página inválida");
+        }
+
+        if (tamanho is < 1 or > 100)
+        {
+            throw new ValidacaoException("Tamanho da página fora do aceitável");
+        }
+        
         var query = db.Beneficiarios.AsQueryable();
 
         if (status.HasValue)

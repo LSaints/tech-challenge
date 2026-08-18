@@ -254,6 +254,28 @@ public class BeneficiariosTests(ApiFixture fixture) : IAsyncLifetime
         Assert.Equal(25, corpo.GetProperty("total").GetInt32());
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public async Task Listar_com_pagina_invalida_deve_devolver_400(int pagina)
+    {
+        var resposta = await Client.GetAsync($"/beneficiarios?pagina={pagina}");
+
+        Assert.Equal(HttpStatusCode.BadRequest, resposta.StatusCode);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    [InlineData(101)]
+    [InlineData(200)]
+    public async Task Listar_com_tamanho_invalido_deve_devolver_400(int tamanho)
+    {
+        var resposta = await Client.GetAsync($"/beneficiarios?tamanho={tamanho}");
+
+        Assert.Equal(HttpStatusCode.BadRequest, resposta.StatusCode);
+    }
+
     [Fact]
     public async Task Atualizar_dados_de_beneficiario_inativo_deve_devolver_200()
     {
