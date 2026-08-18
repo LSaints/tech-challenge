@@ -21,7 +21,7 @@ public class Beneficiario
     {
         Id = id;
         DataCadastro = DateTime.UtcNow;
-        DefinirDadosComCpf(nomeCompleto, cpf, dataNascimento, planoId, status);
+        DefinirDados(nomeCompleto, cpf, dataNascimento, planoId);
     }
 
     public Guid Id { get; set; }
@@ -40,40 +40,29 @@ public class Beneficiario
 
     public DateTime DataCadastro { get; set; }
 
-    public void DefinirDadosComCpf(string? nomeCompleto, string? cpf, DateOnly? dataNascimento,
-        Guid? planoId, StatusBeneficiario? status)
-    {
-        cpf = cpf?.Trim() ?? string.Empty;
-
-        var detalhes = new List<DetalheErro>();
-
-        if (cpf.Length == 0)
-        {
-            detalhes.Add(new DetalheErro("cpf", "obrigatorio"));
-        }
-        else if (!CpfEhValido(cpf))
-        {
-            detalhes.Add(new DetalheErro("cpf", "invalido"));
-        }
-        else if (!DigitosCpfVerificadoresEhValido(cpf))
-        {
-            detalhes.Add(new DetalheErro("cpf", "digitos_nao_conferem"));
-        }
-
-        if (detalhes.Count > 0)
-        {
-            throw new ValidacaoException("Dados do beneficiário inválidos", detalhes);
-        }
-
-        Cpf = cpf;
-        DefinirDados(nomeCompleto, dataNascimento, planoId, status);
-    }
-
-    public void DefinirDados(string? nomeCompleto, DateOnly? dataNascimento, Guid? planoId, StatusBeneficiario? status)
+    public void DefinirDados(string? nomeCompleto, string? cpf, DateOnly? dataNascimento, Guid? planoId)
     {
         nomeCompleto = nomeCompleto?.Trim() ?? string.Empty;
 
         var detalhes = new List<DetalheErro>();
+
+        if (cpf is not null)
+        {
+            cpf = cpf.Trim();
+
+            if (cpf.Length == 0)
+            {
+                detalhes.Add(new DetalheErro("cpf", "obrigatorio"));
+            }
+            else if (!CpfEhValido(cpf))
+            {
+                detalhes.Add(new DetalheErro("cpf", "invalido"));
+            }
+            else if (!DigitosCpfVerificadoresEhValido(cpf))
+            {
+                detalhes.Add(new DetalheErro("cpf", "digitos_nao_conferem"));
+            }
+        }
 
         if (nomeCompleto.Length == 0)
         {
@@ -88,15 +77,14 @@ public class Beneficiario
         {
             detalhes.Add(new DetalheErro("data_nascimento", "obrigatorio"));
         }
+        else if (dataNascimento.Value > DateOnly.FromDateTime(DateTime.Today))
+        {
+            detalhes.Add(new DetalheErro("data_nascimento", "data_nascimento_invalida"));
+        }
 
         if (!planoId.HasValue)
         {
             detalhes.Add(new DetalheErro("plano_id", "obrigatorio"));
-        }
-
-        if (!status.HasValue)
-        {
-            detalhes.Add(new DetalheErro("status", "obrigatorio"));
         }
 
         if (detalhes.Count > 0)
@@ -104,10 +92,15 @@ public class Beneficiario
             throw new ValidacaoException("Dados do beneficiário inválidos", detalhes);
         }
 
+        if (cpf is not null)
+        {
+            Cpf = cpf;
+        }
+
         NomeCompleto = nomeCompleto;
         DataNascimento = dataNascimento!.Value;
         PlanoId = planoId!.Value;
-        Status = status!.Value;
+        Status = StatusBeneficiario.ATIVO;
     }
 
     private bool CpfEhValido(string? cpf)

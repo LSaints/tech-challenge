@@ -51,7 +51,7 @@ public class BeneficiarioServico(AppDbContext db)
     {
         var beneficiario = new Beneficiario(
             dados.NomeCompleto, dados.Cpf, dados.DataNascimento,
-            dados.PlanoId, dados.Status);
+            dados.PlanoId, StatusBeneficiario.ATIVO);
 
         var planoExiste = await db.Planos.AnyAsync(p => p.Id == beneficiario.PlanoId, cancellationToken);
         if (!planoExiste)
@@ -83,7 +83,7 @@ public class BeneficiarioServico(AppDbContext db)
             throw new NaoProcessavelException("Plano informado não existe");
         }
 
-        beneficiario.DefinirDados(dados.NomeCompleto, dados.DataNascimento, dados.PlanoId, dados.Status);
+        beneficiario.DefinirDados(dados.NomeCompleto, dados.Cpf, dados.DataNascimento, dados.PlanoId);
         await SalvarAsync(cancellationToken);
 
         return beneficiario;
@@ -120,5 +120,4 @@ public sealed record BeneficiarioRequestDados(
     string? NomeCompleto,
     string? Cpf,
     DateOnly? DataNascimento,
-    Guid PlanoId,
-    StatusBeneficiario Status);
+    Guid PlanoId);

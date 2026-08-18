@@ -18,7 +18,7 @@ public class BeneficiariosController(BeneficiarioServico servico) : ControllerBa
     {
         var dados = new BeneficiarioRequestDados(
             request.NomeCompleto, request.Cpf, request.DataNascimento,
-            request.PlanoId, request.Status);
+            request.PlanoId);
 
         var beneficiario = await servico.CriarAsync(dados, cancellationToken);
 
@@ -76,7 +76,7 @@ public class BeneficiariosController(BeneficiarioServico servico) : ControllerBa
     {
         var dados = new BeneficiarioRequestDados(
             request.NomeCompleto, null, request.DataNascimento,
-            request.PlanoId, request.Status);
+            request.PlanoId);
 
         var beneficiario = await servico.AtualizarAsync(id, dados, cancellationToken);
 
