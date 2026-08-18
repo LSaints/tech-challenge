@@ -38,7 +38,7 @@ public class BeneficiariosController(BeneficiarioServico servico) : ControllerBa
     [HttpGet]
     public async Task<IActionResult> Listar(
         [FromQuery(Name = "plano_id")] Guid? planoId,
-        [FromQuery(Name = "status")] string? status = "ATIVO",
+        [FromQuery(Name = "status")] string? status = null,
         [FromQuery(Name = "pagina")] int pagina = 1,
         [FromQuery(Name = "tamanho")] int tamanho = 20,
         CancellationToken cancellationToken = default)
@@ -49,12 +49,13 @@ public class BeneficiariosController(BeneficiarioServico servico) : ControllerBa
         {
             if (!Enum.TryParse<StatusBeneficiario>(status, out var parsed))
             {
-                return BadRequest();
+                throw new ValidacaoException("Erro ao resolver status");
             }
             statusBeneficiario = parsed;
         }
 
-        var (lista, total) = await servico.ListarAsync(planoId, statusBeneficiario, pagina, tamanho, cancellationToken);
+        var (lista, total) = await servico.ListarAsync(planoId, statusBeneficiario, 
+            pagina, tamanho, cancellationToken);
 
         var resposta = new PaginacaoResponse<BeneficiarioResponse>(
             lista.Select(BeneficiarioResponse.De).ToList(),
