@@ -27,8 +27,9 @@ public class BeneficiarioServico(AppDbContext db)
             throw new ValidacaoException("Tamanho da página fora do aceitável");
         }
         
-        var query = db.Beneficiarios.AsQueryable();
-
+        var query = db.Beneficiarios
+            .Where(b => b.DataExclusao == null);
+        
         if (status.HasValue)
         {
             query = query.Where(b => b.Status == status);
@@ -54,8 +55,12 @@ public class BeneficiarioServico(AppDbContext db)
     public async Task<Beneficiario> ObterAsync(Guid id, CancellationToken cancellationToken)
     {
         return await db.Beneficiarios
-            .FirstOrDefaultAsync(b => b.Id == id, cancellationToken)
-            ?? throw new NaoEncontradoException("Beneficiário não encontrado");
+                .FirstOrDefaultAsync(
+                    b => b.Id == id &&
+                         b.DataExclusao == null,
+                    cancellationToken)
+            ?? throw new NaoEncontradoException(
+                "Beneficiário não encontrado");
     }
 
     public async Task<Beneficiario> CriarAsync(BeneficiarioRequestDados dados, CancellationToken cancellationToken)
@@ -84,13 +89,21 @@ public class BeneficiarioServico(AppDbContext db)
 
     public async Task<Beneficiario> AtualizarAsync(Guid id, BeneficiarioRequestDados dados, CancellationToken cancellationToken)
     {
-        var beneficiario = await db.Beneficiarios
-            .FirstOrDefaultAsync(b => b.Id == id, cancellationToken)
-            ?? throw new NaoEncontradoException("Beneficiário não encontrado");
+        var beneficiario = await ObterAsync(id, cancellationToken);
 
-        if (beneficiario.Status != StatusBeneficiario.ATIVO)
+        if (beneficiario.Status == StatusBeneficiario.INATIVO)
         {
-            throw new ConflitoException("Não é possivel atualizar beneficiario inativo");
+            if (dados.Status != StatusBeneficiario.ATIVO)
+            {
+                throw new ConflitoException(
+                    "Beneficiário inativo só pode ser reativado");
+            }
+
+            beneficiario.Status = StatusBeneficiario.ATIVO;
+
+            await SalvarAsync(cancellationToken);
+
+            return beneficiario;
         }
         
         var planoExistente = await db.Planos.AnyAsync(p => p.Id == dados.PlanoId, cancellationToken);
@@ -108,10 +121,11 @@ public class BeneficiarioServico(AppDbContext db)
     public async Task ExcluirAsync(Guid id, CancellationToken cancellationToken)
     {
         var beneficiario = await db.Beneficiarios
-            .FirstOrDefaultAsync(b => b.Id == id && b.Status == StatusBeneficiario.ATIVO, cancellationToken)
-            ?? throw new NaoEncontradoException("Beneficiário não encontrado");
+                               .FirstOrDefaultAsync(b => b.Id == id && b.DataExclusao == null, cancellationToken) 
+                           ?? throw new NaoEncontradoException("Beneficiário não encontrado");
 
-        beneficiario.Status = StatusBeneficiario.INATIVO;
+        beneficiario.Excluir();
+
         await SalvarAsync(cancellationToken);
     }
     
