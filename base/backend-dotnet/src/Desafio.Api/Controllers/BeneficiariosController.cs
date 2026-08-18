@@ -70,6 +70,7 @@ public class BeneficiariosController(BeneficiarioServico servico) : ControllerBa
     [ProducesResponseType<BeneficiarioResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ErroResponse>(StatusCodes.Status404NotFound)]
     [ProducesResponseType<ErroResponse>(StatusCodes.Status422UnprocessableEntity)]
+    [ProducesResponseType<ErroResponse>(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Atualizar(
         Guid id,
         [FromBody] BeneficiarioRequest request,
