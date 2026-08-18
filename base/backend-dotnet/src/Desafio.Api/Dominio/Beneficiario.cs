@@ -39,6 +39,7 @@ public class Beneficiario
     public Plano? Plano { get; set; }
 
     public DateTime DataCadastro { get; set; }
+    public DateTime? DataExclusao { get; set; }
 
     public void DefinirDados(string? nomeCompleto, string? cpf, DateOnly? dataNascimento, Guid? planoId, StatusBeneficiario? status)
     {
@@ -101,6 +102,11 @@ public class Beneficiario
         DataNascimento = dataNascimento!.Value;
         PlanoId = planoId!.Value;
         Status = status!.Value;
+    }
+
+    public void Excluir()
+    {
+        DataExclusao = DateTime.UtcNow;
     }
 
     private bool CpfEhValido(string? cpf)
