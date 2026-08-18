@@ -21,7 +21,7 @@ public class Beneficiario
     {
         Id = id;
         DataCadastro = DateTime.UtcNow;
-        DefinirDados(nomeCompleto, cpf, dataNascimento, planoId);
+        DefinirDados(nomeCompleto, cpf, dataNascimento, planoId, status);
     }
 
     public Guid Id { get; set; }
@@ -40,7 +40,7 @@ public class Beneficiario
 
     public DateTime DataCadastro { get; set; }
 
-    public void DefinirDados(string? nomeCompleto, string? cpf, DateOnly? dataNascimento, Guid? planoId)
+    public void DefinirDados(string? nomeCompleto, string? cpf, DateOnly? dataNascimento, Guid? planoId, StatusBeneficiario? status)
     {
         nomeCompleto = nomeCompleto?.Trim() ?? string.Empty;
 
@@ -100,7 +100,7 @@ public class Beneficiario
         NomeCompleto = nomeCompleto;
         DataNascimento = dataNascimento!.Value;
         PlanoId = planoId!.Value;
-        Status = StatusBeneficiario.ATIVO;
+        Status = status!.Value;
     }
 
     private bool CpfEhValido(string? cpf)

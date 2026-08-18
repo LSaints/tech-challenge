@@ -83,7 +83,7 @@ public class BeneficiarioServico(AppDbContext db)
             throw new NaoProcessavelException("Plano informado não existe");
         }
 
-        beneficiario.DefinirDados(dados.NomeCompleto, dados.Cpf, dados.DataNascimento, dados.PlanoId);
+        beneficiario.DefinirDados(dados.NomeCompleto, dados.Cpf, dados.DataNascimento, dados.PlanoId, dados.Status);
         await SalvarAsync(cancellationToken);
 
         return beneficiario;
@@ -120,4 +120,5 @@ public sealed record BeneficiarioRequestDados(
     string? NomeCompleto,
     string? Cpf,
     DateOnly? DataNascimento,
-    Guid PlanoId);
+    Guid PlanoId,
+    StatusBeneficiario? Status);
