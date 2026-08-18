@@ -1,17 +1,24 @@
-import { Plano } from "../planos/plano";
+import { Plano } from '../planos/plano';
 
 export interface Beneficiario {
   id: string;
-  nomeCompleto: string;
+  nome_completo: string;
   cpf: string;
-  dataNascimento: string;
+  data_nascimento: string;
   status: StatusBeneficiario;
-  planoId: string;
+  plano_id: string;
   plano?: Plano;
-  dataCadastro: string;
+  data_cadastro: string;
 }
 
 export enum StatusBeneficiario {
-  Ativo = "ATIVO",
-  Inativo = "INATIVO"
+  Ativo = 'ATIVO',
+  Inativo = 'INATIVO'
+}
+
+export interface FiltrosBeneficiarios {
+  pagina?: number;
+  tamanho?: number;
+  status?: StatusBeneficiario;
+  plano_id?: string;
 }
