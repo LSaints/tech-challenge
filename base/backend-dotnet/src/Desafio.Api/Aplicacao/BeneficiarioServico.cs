@@ -26,17 +26,13 @@ public class BeneficiarioServico(AppDbContext db)
         }
 
         var lista = await query
+            .Include(b => b.Plano)
             .OrderByDescending(b => b.DataCadastro)
             .Skip((pagina - 1) * tamanho)
             .Take(tamanho)
             .ToListAsync(cancellationToken);
 
         var total = await query.CountAsync(cancellationToken);
-
-        foreach (var b in lista)
-        {
-            b.Plano = await db.Planos.FindAsync(b.PlanoId, cancellationToken);
-        }
 
         return (lista, total);
     }
