@@ -16,6 +16,13 @@ export interface ErroDaApi {
   detalhes: { campo: string; regra: string }[];
 }
 
+export interface RespostaPaginada<T> {
+  dados: T;
+  pagina: number;
+  tamanho: number;
+  total: number;
+}
+
 /**
  * Traduz a resposta de erro da API em uma frase para a tela.
  *
