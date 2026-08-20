@@ -4,7 +4,10 @@
 - O CPF passou a validar os dígitos verificadores e rejeitar sequências, foi adicionado testes de validação de CPF, //("e a unicidade agora é garantida por índice único no banco, não por verificação
 prévia"), 
 - Separei a regra de negócio do controller de beneficiario para uma camada de serviço seguindo o padrão do controller de Planos. 
-- No frontend terminei a parte de Beneficiários seguindo o padrão do bloco de Planos.
+- No frontend Adicionei listagem de Beneficiario seguindo a mesma estrutura do modulo de planos
+- Adicionei ao nucleo/api uma interface para as respostas páginadas
+- Adicionei o formulário para criação do beneficiario com validações
+- Adicionei filtros para a listagem de beneficiarios
 ---
 
 ## 2. Decisões
@@ -50,6 +53,27 @@ prévia"),
 - **Segui:** utilizei CreatedAtAction
 - **Por quê:** pois ele já gera o location automaticamente e reutiliza uma Action já existente
 
+
+**2.** (Atualizar beneficiario inativo deve retornar 409)
+- **A spec diz:** Beneficiário com status INATIVO é um registro congelado: seus dados cadastrais não podem ser alterados, e uma tentativa de alteração responde 409
+- **O teste**: Atualizar_dados_de_beneficiario_inativo_deve_devolver_200
+- **Segui**: alterei o teste para que esperasse status code 409 e adicionei a regra no serviço: 
+if (beneficiario.Status == StatusBeneficiario.INATIVO)
+    {
+        if (dados.Status != StatusBeneficiario.ATIVO)
+        {
+            throw new ConflitoException(
+                "Beneficiário inativo só pode ser reativado");
+        }
+
+        beneficiario.Status = StatusBeneficiario.ATIVO;
+
+        await SalvarAsync(cancellationToken);
+
+        return beneficiario;
+    }
+- **Por quê:** Para ficar de acordo com a especificação e garantir que só o status poderia ser atualizado como tambêm sujere a spec
+ 
 ### 2.4 Decisões técnicas
 - utilizei índice no campo de CPF com isUnique ao invés de validar apenas na regra de negócio pois garante a unicidade do CPF em casos de concorrência
 - criei um DTO genérico para envelopar dados de listagens para facilitar quando adicionar mais módulos no futuro que precise de uma listagem padronizada
