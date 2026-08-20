@@ -1,0 +1,104 @@
+<section class="cartao">
+  <header class="cabecalho">
+    <h2>{{ titulo() }}</h2>
+  </header>
+
+  @if (erro()) {
+    <p class="mensagem-erro">{{ erro() }}</p>
+  }
+
+  <form (ngSubmit)="salvar()" class="formulario">
+    <div class="campo">
+      <label for="nome_completo">Nome completo *</label>
+      <input
+        id="nome_completo"
+        type="text"
+        [(ngModel)]="nome_completo"
+        name="nome_completo"
+        [class.campo-invalido]="errosCampos()['nome_completo']"
+        [disabled]="salvando()"
+        maxlength="120"
+      />
+      @if (errosCampos()['nome_completo']) {
+        <span class="erro-campo">{{ errosCampos()['nome_completo'] }}</span>
+      }
+    </div>
+
+    <div class="campo">
+      <label for="cpf">CPF *</label>
+      <input
+        id="cpf"
+        type="text"
+        [value]="cpfFormatado()"
+        (input)="onCpfInput($event)"
+        name="cpf"
+        [class.campo-invalido]="errosCampos()['cpf']"
+        [disabled]="editando() || salvando()"
+        maxlength="14"
+        placeholder="000.000.000-00"
+      />
+      @if (errosCampos()['cpf']) {
+        <span class="erro-campo">{{ errosCampos()['cpf'] }}</span>
+      }
+    </div>
+
+    <div class="campo">
+      <label for="data_nascimento">Data de nascimento *</label>
+      <input
+        id="data_nascimento"
+        type="date"
+        [(ngModel)]="data_nascimento"
+        name="data_nascimento"
+        [class.campo-invalido]="errosCampos()['data_nascimento']"
+        [disabled]="salvando()"
+      />
+      @if (errosCampos()['data_nascimento']) {
+        <span class="erro-campo">{{ errosCampos()['data_nascimento'] }}</span>
+      }
+    </div>
+
+    <div class="campo">
+      <label for="plano_id">Plano *</label>
+      <select
+        id="plano_id"
+        [(ngModel)]="plano_id"
+        name="plano_id"
+        [class.campo-invalido]="errosCampos()['plano_id']"
+        [disabled]="salvando()"
+      >
+        <option value="">Selecione um plano</option>
+        @for (plano of planos(); track plano.id) {
+          <option [value]="plano.id">{{ plano.nome }}</option>
+        }
+      </select>
+      @if (errosCampos()['plano_id']) {
+        <span class="erro-campo">{{ errosCampos()['plano_id'] }}</span>
+      }
+    </div>
+
+    @if (editando()) {
+      <div class="campo">
+        <label for="status">Status *</label>
+        <select
+          id="status"
+          [(ngModel)]="status"
+          name="status"
+          [disabled]="salvando()"
+        >
+          @for (s of StatusBeneficiario | keyvalue; track s.value) {
+            <option [value]="s.value">{{ s.value }}</option>
+          }
+        </select>
+      </div>
+    }
+
+    <div class="botoes">
+      <button type="submit" class="botao-salvar" [disabled]="salvando()">
+        {{ salvando() ? 'Salvando...' : 'Salvar' }}
+      </button>
+      <button type="button" class="botao-cancelar" (click)="cancelar()" [disabled]="salvando()">
+        Cancelar
+      </button>
+    </div>
+  </form>
+</section>
