@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, inject, signal, DestroyRef } from '@angular/core';
+import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { KeyValuePipe } from '@angular/common';
@@ -8,11 +8,12 @@ import { mensagemDeErro } from '../nucleo/api';
 import { Plano } from '../planos/plano';
 import { PlanoServico } from '../planos/plano-servico';
 import { Beneficiario, FiltrosBeneficiarios, StatusBeneficiario } from './beneficiario';
+import { BeneficiarioFormulario } from './beneficiario-formulario';
 import { BeneficiarioServico } from './beneficiario-servico';
 
 @Component({
   selector: 'app-beneficiarios-lista',
-  imports: [FormsModule, KeyValuePipe],
+  imports: [FormsModule, KeyValuePipe, BeneficiarioFormulario],
   templateUrl: './beneficiario-lista.html',
   styleUrl: './beneficiario-lista.css'
 })
@@ -32,11 +33,15 @@ export class BeneficiarioLista {
 
   protected readonly pagina = signal(1);
   protected readonly tamanho = signal(10);
+  protected readonly opcoesTamanho = [10, 20, 50, 100];
   protected readonly total = signal(0);
   protected readonly filtroStatus = signal<StatusBeneficiario | ''>('');
   protected readonly filtroPlanoId = signal('');
 
   protected readonly totalPaginas = computed(() => Math.ceil(this.total() / this.tamanho()));
+
+  protected readonly mostrandoFormulario = signal(false);
+  protected readonly beneficiarioEmEdicao = signal<Beneficiario | null>(null);
 
   constructor() {
     this.carregarPlanos();
@@ -93,10 +98,58 @@ export class BeneficiarioLista {
     this.carregar();
   }
 
+  protected mudarTamanho(valor: number): void {
+    this.tamanho.set(valor);
+    this.pagina.set(1);
+    this.carregar();
+  }
+
+  protected novo(): void {
+    this.beneficiarioEmEdicao.set(null);
+    this.mostrandoFormulario.set(true);
+  }
+
+  protected editar(beneficiario: Beneficiario): void {
+    this.beneficiarioEmEdicao.set(beneficiario);
+    this.mostrandoFormulario.set(true);
+  }
+
+  protected excluir(beneficiario: Beneficiario): void {
+    if (!confirm(`Tem certeza que deseja excluir ${beneficiario.nome_completo}?`)) {
+      return;
+    }
+
+    this.erro.set(null);
+
+    this.servico
+      .excluir(beneficiario.id)
+      .pipe(takeUntilDestroyed(this.destruicao))
+      .subscribe({
+        next: () => {
+          this.beneficiarios.update((lista) => lista.filter((b) => b.id !== beneficiario.id));
+          this.total.update((t) => t - 1);
+        },
+        error: (resposta: HttpErrorResponse) => {
+          this.erro.set(mensagemDeErro(resposta));
+        }
+      });
+  }
+
+  protected aoSalvar(): void {
+    this.mostrandoFormulario.set(false);
+    this.beneficiarioEmEdicao.set(null);
+    this.carregar();
+  }
+
+  protected aoCancelar(): void {
+    this.mostrandoFormulario.set(false);
+    this.beneficiarioEmEdicao.set(null);
+  }
+
   private carregarPlanos(): void {
     this.planoServico
       .listar()
-      .pipe(takeUntilDestroyed())
+      .pipe(takeUntilDestroyed(this.destruicao))
       .subscribe({
         next: (planos) => this.planos.set(planos),
         error: () => {}
