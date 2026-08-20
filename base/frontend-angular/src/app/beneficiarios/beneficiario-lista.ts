@@ -1,8 +1,8 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { KeyValuePipe } from '@angular/common';
+import { Subject, takeUntil } from 'rxjs';
 
 import { mensagemDeErro } from '../nucleo/api';
 import { Plano } from '../planos/plano';
@@ -18,6 +18,7 @@ import { BeneficiarioServico } from './beneficiario-servico';
   styleUrl: './beneficiario-lista.css'
 })
 export class BeneficiarioLista {
+  private readonly destroy$ = new Subject<void>();
   private readonly destruicao = inject(DestroyRef);
 
   private readonly servico = inject(BeneficiarioServico);
@@ -44,6 +45,7 @@ export class BeneficiarioLista {
   protected readonly beneficiarioEmEdicao = signal<Beneficiario | null>(null);
 
   constructor() {
+    this.destruicao.onDestroy(() => this.destroy$.next());
     this.carregarPlanos();
     this.carregar();
   }
@@ -69,7 +71,7 @@ export class BeneficiarioLista {
 
     this.servico
       .listar(filtros)
-      .pipe(takeUntilDestroyed(this.destruicao))
+      .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: (resposta) => {
           this.beneficiarios.set(resposta.dados);
@@ -123,7 +125,7 @@ export class BeneficiarioLista {
 
     this.servico
       .excluir(beneficiario.id)
-      .pipe(takeUntilDestroyed(this.destruicao))
+      .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: () => {
           this.beneficiarios.update((lista) => lista.filter((b) => b.id !== beneficiario.id));
@@ -149,7 +151,7 @@ export class BeneficiarioLista {
   private carregarPlanos(): void {
     this.planoServico
       .listar()
-      .pipe(takeUntilDestroyed(this.destruicao))
+      .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: (planos) => this.planos.set(planos),
         error: () => {}

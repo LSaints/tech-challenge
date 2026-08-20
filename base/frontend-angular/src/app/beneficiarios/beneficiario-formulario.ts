@@ -2,7 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { KeyValuePipe } from '@angular/common';
 import { Component, DestroyRef, computed, effect, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Subject, takeUntil } from 'rxjs';
 
 import { mensagemDeErro } from '../nucleo/api';
 import { Plano } from '../planos/plano';
@@ -48,6 +48,7 @@ function validarCpf(cpf: string): boolean {
   styleUrl: './beneficiario-formulario.css'
 })
 export class BeneficiarioFormulario {
+  private readonly destroy$ = new Subject<void>();
   private readonly destruicao = inject(DestroyRef);
   private readonly servico = inject(BeneficiarioServico);
 
@@ -72,6 +73,7 @@ export class BeneficiarioFormulario {
   protected readonly errosCampos = signal<Record<string, string>>({});
 
   constructor() {
+    this.destruicao.onDestroy(() => this.destroy$.next());
     effect(() => {
       const b = this.beneficiario();
       if (b) {
@@ -142,7 +144,7 @@ export class BeneficiarioFormulario {
 
       this.servico
         .editar(this.beneficiario()!.id, dados)
-        .pipe(takeUntilDestroyed(this.destruicao))
+        .pipe(takeUntil(this.destroy$))
         .subscribe({
           next: () => {
             this.salvando.set(false);
@@ -163,7 +165,7 @@ export class BeneficiarioFormulario {
 
       this.servico
         .cadastrar(dados)
-        .pipe(takeUntilDestroyed(this.destruicao))
+        .pipe(takeUntil(this.destroy$))
         .subscribe({
           next: () => {
             this.salvando.set(false);
